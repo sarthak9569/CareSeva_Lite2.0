@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/patient_providers.dart';
+import '../../../core/widgets/next_in_line_banner.dart';
 
 class ClinicalSanctuaryScreen extends ConsumerStatefulWidget {
   const ClinicalSanctuaryScreen({required this.clinicId, super.key});
@@ -426,6 +427,14 @@ class _ClinicalSanctuaryScreenState
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (myAppt != null &&
+                    myAppt.status == AppointmentStatus.waiting &&
+                    myAppt.patientsAhead == 1 &&
+                    queue.isSomeoneConsulting)
+                  NextInLineBanner(
+                    currentQueueNumber: queue.currentQueueNumber,
+                    myQueueNumber: myAppt.queueNumber,
+                  ),
                 // Patient's Own Token Card OR Book Appointment Button
                 if (myAppt != null) ...[
                   Container(

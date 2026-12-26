@@ -7,6 +7,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/data/patient_auth_repository.dart';
 import '../../features/sanctuary/data/patient_clinic_repository.dart';
+import '../services/queue_alert_service.dart';
+
+final queueAlertServiceProvider = Provider<QueueAlertService>(
+  (ref) => QueueAlertService(),
+);
 
 final supabaseClientProvider = Provider<SupabaseClient>(
   (ref) => Supabase.instance.client,
@@ -53,6 +58,25 @@ final sanctuaryStateProvider =
       .watch(patientClinicRepositoryProvider)
       .getSanctuaryState(clinicId);
   ref.read(patientLastSyncedAtProvider.notifier).state = DateTime.now();
+
+  final myAppt = state.myAppointment;
+  if (myAppt != null) {
+    unawaited(
+      ref.read(queueAlertServiceProvider).checkAndNotifyNextInLine(
+            alertKey: QueueAlertEvaluator.keyForOnline(
+              appointmentId: myAppt.id,
+              queueNumber: myAppt.queueNumber,
+            ),
+            clinicName: state.clinic.clinicName,
+            currentQueueNumber: state.queue.currentQueueNumber,
+            myQueueNumber: myAppt.queueNumber,
+            estimatedWaitMinutes: myAppt.estimatedWaitMinutes,
+            status: myAppt.status,
+            patientsAhead: myAppt.patientsAhead,
+            isSomeoneConsulting: state.queue.isSomeoneConsulting,
+          ),
+    );
+  }
   return state;
 });
 
@@ -70,6 +94,22 @@ final walkInTrackingProvider =
       state.clinicId: existingSet,
     };
   }
+
+  unawaited(
+    ref.read(queueAlertServiceProvider).checkAndNotifyNextInLine(
+          alertKey: QueueAlertEvaluator.keyForWalkIn(
+            trackingToken: state.trackingToken,
+            queueNumber: state.queueNumber,
+          ),
+          clinicName: state.clinicName,
+          currentQueueNumber: state.currentQueueNumber,
+          myQueueNumber: state.queueNumber,
+          estimatedWaitMinutes: state.estimatedWaitMinutes,
+          status: state.status,
+          patientsAhead: state.patientsAhead,
+          isSomeoneConsulting: state.isSomeoneConsulting,
+        ),
+  );
   return state;
 });
 

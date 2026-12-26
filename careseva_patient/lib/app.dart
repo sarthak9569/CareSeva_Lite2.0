@@ -24,6 +24,7 @@ class _CareSevaPatientAppState extends ConsumerState<CareSevaPatientApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(ref.read(queueAlertServiceProvider).initialize());
     _initDeepLinks();
   }
 
@@ -110,6 +111,19 @@ class _CareSevaPatientAppState extends ConsumerState<CareSevaPatientApp>
         _consumePendingDeepLinkIfReady();
       }
     });
+
+    // Keep Realtime & alert evaluation active for every waiting booking across tabs.
+    final appointments = ref.watch(patientAppointmentsProvider).valueOrNull;
+    if (appointments != null) {
+      final activeClinicIds = appointments
+          .where((a) => a.status == AppointmentStatus.waiting)
+          .map((a) => a.clinicId)
+          .toSet();
+      for (final clinicId in activeClinicIds) {
+        ref.watch(patientSanctuaryRealtimeProvider(clinicId));
+        ref.watch(sanctuaryStateProvider(clinicId));
+      }
+    }
 
     final router = ref.watch(patientRouterProvider);
     return MaterialApp.router(

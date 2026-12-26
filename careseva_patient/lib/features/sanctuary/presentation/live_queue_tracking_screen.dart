@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/patient_providers.dart';
+import '../../../core/widgets/next_in_line_banner.dart';
 
 class LiveQueueTrackingScreen extends ConsumerStatefulWidget {
   const LiveQueueTrackingScreen({required this.clinicId, super.key});
@@ -245,6 +246,13 @@ class _LiveQueueTrackingScreenState
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (appt.status == AppointmentStatus.waiting &&
+                    appt.patientsAhead == 1 &&
+                    queue.isSomeoneConsulting)
+                  NextInLineBanner(
+                    currentQueueNumber: queue.currentQueueNumber,
+                    myQueueNumber: appt.queueNumber,
+                  ),
                 if (queue.isPaused)
                   Container(
                     margin: const EdgeInsets.only(bottom: 14),

@@ -227,12 +227,38 @@ This file tracks every task, decision, action, bug fix, and verification result 
   - `careseva_patient`: `flutter analyze` → **0 issues**, `flutter test` → **1/1 passed**.
   - Note: live SQL execution & 50-concurrent test harness were NOT run against a live DB because `supabase`/`psql` CLIs are not installed locally and no staging DB was provided.
 
+### 17. Git Repository Push, Local Env Cleanup & Hardened Debug APK Builds
+- **Date**: 2026-12-26
+- **Task**: Push CareSeva Lite to GitHub, confirm Supabase migrations applied, and build updated Patient & Doctor debug APKs.
+- **Actions**:
+  - Updated `.gitignore` to also exclude `**/.idea/runConfigurations/`.
+  - Moved local Supabase URL & publishable key out of `.env.example` into gitignored `.env.dev.local` and restored placeholder values in `.env.example`.
+  - Initialized Git (`main`), added remote `https://github.com/sarthak9569/CareSeva_Lite2.0.git`, verified zero `sb_secret` / `service_role` keys staged, committed `e2b6c70` (149 files), and pushed `main -> main`.
+  - Built **CareSeva Patient** debug APK (`74.2s`) and **CareSeva Doctor** debug APK (`53.0s`) via `--dart-define-from-file=../.env.dev.local`.
+  - User confirmed Supabase migrations applied.
+  - Note: no Android device was connected over USB during build; APKs are ready to install.
+
+### 18. Next-in-Line Alert Notification (`careseva_patient`)
+- **Date**: 2026-12-26
+- **Task**: Alert the patient with a notification when the number just before theirs is called.
+- **Actions**:
+  - Presented Implementation Plan and waited for explicit `"proceed"` approval.
+  - Added `flutter_local_notifications` and direct `shared_preferences` dependency in `careseva_patient/pubspec.yaml`.
+  - Updated `careseva_patient/android/app/src/main/AndroidManifest.xml` (`POST_NOTIFICATIONS`, `VIBRATE`) and `careseva_patient/android/app/build.gradle.kts` (`isCoreLibraryDesugaringEnabled = true` + `desugar_jdk_libs:2.1.4`).
+  - Created `careseva_patient/lib/core/services/queue_alert_service.dart` with pure `QueueAlertEvaluator` (`status == waiting && patientsAhead == 1 && isSomeoneConsulting == true`, handling skipped/cancelled gaps cleanly) and `QueueAlertService` (high-importance Android notification channel, haptic feedback, persisted deduplication keys in `SharedPreferences` capped at 100 entries).
+  - Wired initialization and cross-tab active-appointment Realtime watching in `careseva_patient/lib/app.dart` and `patient_providers.dart` (supports both online bookings and walk-in QR tickets).
+  - Created `careseva_patient/lib/core/widgets/next_in_line_banner.dart` and added it to `ClinicalSanctuaryScreen`, `LiveQueueTrackingScreen`, and `WalkInTrackingScreen`.
+  - Added unit tests in `careseva_patient/test/queue_alert_test.dart`.
+- **Verification**:
+  - `careseva_patient`: `flutter analyze` → **0 issues**, `flutter test` → **5/5 passed**.
+  - Rebuilt `careseva_patient/build/app/outputs/flutter-apk/app-debug.apk` (`148.3s`).
+  - Note: local notifications fire while app is open/alive in background; killed-app push delivery requires FCM + Supabase Edge Function webhook in a future phase.
+
 ---
 
 ## Pending / Next Items
 
-- [ ] Run migrations `005` (`20261223000001_walk_in_registration.sql`) through `009` (`20261226000004_tracking_security_and_privs.sql`) in order on Supabase staging/project SQL Editor.
-- [ ] Run `supabase/tests/production_hardening_test.sql` and `node supabase/tests/concurrency_stress_test.mjs` against a **staging** Supabase project.
-- [ ] Initialize Git repository (`git init`) and commit initial hardened baseline (`.gitignore` is now in place).
-- [ ] Reconnect phone over USB and rebuild/reinstall both APKs with updated code.
+- [ ] Plug in phone via USB and install both freshly built APKs (`flutter install --debug` in each app folder, or press **Run** in Android Studio).
+- [ ] Run end-to-end live verification on phone: online booking (no red screen), walk-in registration + unified numbering, walk-in QR tracking + revoke/new QR, RBAC staff management, manual fallback copy, Realtime updates.
+- [ ] Run `supabase/tests/concurrency_stress_test.mjs` (Node.js 24.7.0 available locally) against a staging Supabase project to verify 50 simultaneous online + walk-in requests.
 - [ ] Production prerequisites: live SMS provider (Twilio/MSG91), remove test OTPs, Android release keystore (`android/key.properties`), hosted Privacy Policy/Terms URLs, `/.well-known/assetlinks.json`, Sentry/Crashlytics DSN wiring.
