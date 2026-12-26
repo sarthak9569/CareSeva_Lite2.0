@@ -1,0 +1,7 @@
+-- CareSeva Lite — Local Development Seed Placeholder
+-- Intentionally kept free of hardcoded fake clinic data so apps never silently
+-- rely on mock records. To test locally:
+--   1. Start Supabase (`supabase start`)
+--   2. Enable Phone Auth test OTP numbers in `supabase/config.toml`
+--   3. Register a real Doctor account in CareSeva Doctor and create a clinic
+--   4. Register a real Patient account in CareSeva Patient and join via Clinic ID / QR

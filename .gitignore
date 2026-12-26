@@ -1,0 +1,26 @@
+# Environment / Secrets
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+key.properties
+android/key.properties
+**/android/key.properties
+**/ios/Flutter/Release.xcconfig
+
+# Flutter / Dart build artifacts
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/coverage/
+
+# IDE / OS
+.idea/caches/
+.idea/workspace.xml
+**/.idea/runConfigurations/
+.DS_Store
+Thumbs.db
+
+# Note: Keep .env.example and .env.*.example committed (no secrets).
